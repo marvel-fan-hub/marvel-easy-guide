@@ -79,8 +79,12 @@ const localImg = k => { try { return localStorage.getItem('mud-img-' + k); } cat
 const SITE_IMAGE_VERSION = '20261222-1';
 const imgSrc = k => localImg(k) || (SITE_IMG[k] ? `${SITE_IMG[k]}?v=${SITE_IMAGE_VERSION}` : null);
 const leads = p => charsIn(p.id).sort((a, b) => order[a.r] - order[b.r]).map(l => l.c);
-const cPic = c => { const s = imgSrc('c-' + c.id); return s ? `<img src="${esc(s)}" data-art-key="c-${esc(c.id)}" alt="${esc(c.name)}" loading="lazy" decoding="async">` : charArt(c); };
-const pPic = p => { const s = imgSrc('p-' + p.id); return s ? `<img src="${esc(s)}" data-art-key="p-${esc(p.id)}" alt="${esc(p.t)} poster" loading="lazy" decoding="async">` : posterArt(p, leads(p)); };
+const imageElement = (key, alt) => {
+  const shared = !!SITE_IMG[key], src = imgSrc(key);
+  return src ? `<img src="${esc(src)}" data-art-key="${esc(key)}" alt="${esc(alt)}" loading="${shared ? 'eager' : 'lazy'}" decoding="async">` : null;
+};
+const cPic = c => imageElement('c-' + c.id, c.name) || charArt(c);
+const pPic = p => imageElement('p-' + p.id, p.t + ' poster') || posterArt(p, leads(p));
 document.addEventListener('error', e => {
   const img = e.target;
   if (!(img instanceof HTMLImageElement) || !img.dataset.artKey || img.dataset.fallback) return;
