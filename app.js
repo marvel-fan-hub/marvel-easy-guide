@@ -198,11 +198,22 @@ function characters() {
 }
 
 let closeIntro = () => {};
+const VOICE_STYLE = {
+  'iron-man':[1.12,1.1],'captain-america':[.9,.94],thor:[.76,.88],hulk:[.5,.78],
+  'black-widow':[.96,1.02],hawkeye:[.9,1.02],'spider-man':[1.18,1.12],
+  'black-panther':[.82,.92],shuri:[1.12,1.08],'doctor-strange':[.86,.9],wong:[.72,.84],
+  'captain-marvel':[1.02,1.04],'scarlet-witch':[.82,.86],vision:[.82,.88],
+  falcon:[1.02,1.02],'winter-soldier':[.7,.86],'ant-man':[1.1,1.08],wasp:[1.08,1.06],
+  'war-machine':[.78,.9],'nick-fury':[.68,.84],'star-lord':[1.04,1.1],gamora:[.8,.92],
+  rocket:[1.2,1.16],groot:[.64,.8],drax:[.9,.86],nebula:[.72,.86],
+  thanos:[.48,.76],loki:[1,.92],ultron:[.62,.9],deadpool:[1.2,1.18],
+  wolverine:[.68,.82],'doctor-doom':[.48,.76]
+};
 function playIntro(c, {welcome = false} = {}) {
   closeIntro();
   const el = $('#intro');
   el.style.setProperty('--cc', c.c[0]);
-  const q = welcome ? 'Doom has collected you.' : (c.quote ? c.quote.t : c.intro);
+  const q = welcome ? 'Doom have collected you.' : (c.quote ? c.quote.t : c.intro);
   const quoted = !welcome && !!c.quote;
   const title = welcome ? 'You have been collected' : c.name;
   el.innerHTML = `<div class="flash"></div><div class="streaks"></div><div class="in"><div class="ie">${cPic(c)}</div>
@@ -224,7 +235,9 @@ function playIntro(c, {welcome = false} = {}) {
     }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(q);
-    utterance.rate = 0.9;
+    const [pitch, rate] = VOICE_STYLE[c.id] || [1, 1];
+    utterance.pitch = pitch;
+    utterance.rate = rate;
     window.speechSynthesis.speak(utterance);
   };
   closeIntro = close; document.addEventListener('keydown', key);
