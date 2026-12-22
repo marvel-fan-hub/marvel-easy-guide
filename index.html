@@ -265,6 +265,8 @@ nav.main a.on::after{
  border-radius:2px;
 }
 .qbtn{background:#17191e}
+.music-toggle[aria-pressed="true"]{color:var(--gold);border-color:#6b5420}
+.music-toggle{white-space:nowrap}
 .hero{
  min-height:min(72vh,680px);
  isolation:isolate;
@@ -354,6 +356,7 @@ footer{border-top:1px solid var(--line);background:#090a0c}
    <a href="#compare" data-n="compare">Compare</a>
    <a href="#my-list" data-n="my-list">My list</a>
   </nav>
+  <button class="qbtn music-toggle" id="music-toggle" type="button" aria-label="Toggle original ambient music" aria-pressed="false" title="Play original ambient synth music">♫ Music off</button>
   <button class="qbtn" id="qbtn" aria-label="Search">Search <span class="small">/</span></button>
  </div>
 </header>
@@ -361,7 +364,7 @@ footer{border-top:1px solid var(--line);background:#090a0c}
 <div id="intro" role="dialog" aria-label="Character introduction"></div>
 <footer>
  <div class="wrap">
-  <p><b>Marvel Universe Database</b> is an unofficial fan project. Marvel characters, names and titles are trademarks of their owners. This site includes user-provided images displayed with the contributor's stated permission, alongside original generated artwork. No movies or audio are hosted here.</p>
+  <p><b>Marvel Universe Database</b> is an unofficial fan project. Marvel characters, names and titles are trademarks of their owners. This site includes user-provided images displayed with the contributor's stated permission, alongside original generated artwork and an optional original ambient synthesizer. No movies or copyrighted audio recordings are hosted here.</p>
   <p>Stage 1 covers <span id="count"></span>. Release dates are as announced by Marvel Studios and were last checked on December 21, 2026. Where a fact isn't verified yet, the page says so instead of guessing.</p>
  </div>
 </footer>

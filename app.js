@@ -45,6 +45,75 @@ const store = {
 function pushRecent(id) { const a = store.get('recent').filter(x => x !== id); a.unshift(id); store.set('recent', a.slice(0, 12)); }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 1800); }
 
+let ambientContext = null, ambientTimer = null, ambientActive = false, ambientChord = 0;
+const AMBIENT_CHORDS = [
+  [110, 164.81, 220],
+  [98, 146.83, 196],
+  [130.81, 164.81, 196],
+  [87.31, 130.81, 174.61]
+];
+function ambientButton(active) {
+  const button = $('#music-toggle');
+  if (!button) return;
+  button.setAttribute('aria-pressed', String(active));
+  button.textContent = active ? '♫ Music on' : '♫ Music off';
+}
+function playAmbientChord() {
+  if (!ambientContext || ambientContext.state === 'closed') return;
+  const now = ambientContext.currentTime;
+  const frequencies = AMBIENT_CHORDS[ambientChord++ % AMBIENT_CHORDS.length];
+  frequencies.forEach((frequency, index) => {
+    const oscillator = ambientContext.createOscillator();
+    const gain = ambientContext.createGain();
+    oscillator.type = index === 1 ? 'triangle' : 'sine';
+    oscillator.frequency.value = frequency;
+    oscillator.detune.value = index === 2 ? -4 : 0;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.012, now + 2);
+    gain.gain.setValueAtTime(0.012, now + 5.5);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 8);
+    oscillator.connect(gain);
+    gain.connect(ambientContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 8.1);
+  });
+}
+async function toggleAmbientMusic() {
+  if (ambientActive) {
+    ambientActive = false;
+    clearInterval(ambientTimer);
+    ambientTimer = null;
+    const context = ambientContext;
+    ambientContext = null;
+    ambientButton(false);
+    if (context && context.state !== 'closed') {
+      try { await context.close(); }
+      catch { toast('Could not stop ambient music cleanly'); }
+    }
+    return;
+  }
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) {
+    toast('Ambient music is not supported in this browser');
+    return;
+  }
+  try {
+    ambientContext = new AudioContext();
+    await ambientContext.resume();
+    ambientChord = 0;
+    ambientActive = true;
+    ambientButton(true);
+    playAmbientChord();
+    ambientTimer = setInterval(playAmbientChord, 8000);
+  } catch {
+    ambientContext = null;
+    ambientActive = false;
+    ambientButton(false);
+    toast('Could not start ambient music in this browser');
+  }
+}
+$('#music-toggle').onclick = toggleAmbientMusic;
+
 // ---------- visuals ----------
 let gid = 0;
 function emb(c, cls = '') {
@@ -61,13 +130,22 @@ function emb(c, cls = '') {
 // ---------- images: your own upload > site image (images.js) > generated artwork ----------
 const SITE_IMG = window.IMAGES || {};
 const localImg = k => { try { return localStorage.getItem('mud-img-' + k); } catch { return null; } };
-const imgSrc = k => localImg(k) || SITE_IMG[k] || null;
+const SITE_IMAGE_VERSION = '20261222-1';
+const imgSrc = k => localImg(k) || (SITE_IMG[k] ? `${SITE_IMG[k]}?v=${SITE_IMAGE_VERSION}` : null);
 const leads = p => charsIn(p.id).sort((a, b) => order[a.r] - order[b.r]).map(l => l.c);
-const cPic = c => { const s = imgSrc('c-' + c.id); return s ? `<img src="${esc(s)}" alt="${esc(c.name)}" loading="lazy">` : charArt(c); };
-const pPic = p => { const s = imgSrc('p-' + p.id); return s ? `<img src="${esc(s)}" alt="${esc(p.t)} poster" loading="lazy">` : posterArt(p, leads(p)); };
+const cPic = c => { const s = imgSrc('c-' + c.id); return s ? `<img src="${esc(s)}" data-art-key="c-${esc(c.id)}" alt="${esc(c.name)}" loading="lazy" decoding="async">` : charArt(c); };
+const pPic = p => { const s = imgSrc('p-' + p.id); return s ? `<img src="${esc(s)}" data-art-key="p-${esc(p.id)}" alt="${esc(p.t)} poster" loading="lazy" decoding="async">` : posterArt(p, leads(p)); };
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || !img.dataset.artKey || img.dataset.fallback) return;
+  img.dataset.fallback = 'true';
+  const kind = img.dataset.artKey[0], id = img.dataset.artKey.slice(2);
+  const fallback = kind === 'c' ? byId[id] && charArt(byId[id]) : pById[id] && posterArt(pById[id], leads(pById[id]));
+  if (fallback) img.outerHTML = fallback;
+}, true);
 function imgTools(k) {
   const mine = !!localImg(k);
-  return `<div class="imgtools"><label class="btn small-btn">${mine ? 'Change my image' : 'Add your own image'}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-k="${k}" hidden></label>${mine ? `<button class="btn small-btn" data-rm="${k}">Remove my image</button>` : ''}</div>`;
+  return `<div class="imgtools"><label class="btn small-btn">${mine ? 'Change my image' : 'Add your own image'}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-k="${k}" hidden></label>${mine ? `<button class="btn small-btn" data-rm="${k}">Remove my image</button>` : ''}</div><p class="small mute">Your custom image is saved in this browser only. Shared site images appear across devices.</p>`;
 }
 function bindImgTools(after) {
   document.querySelectorAll('.imgtools input[type=file]').forEach(inp => inp.onchange = () => {
@@ -198,17 +276,6 @@ function characters() {
 }
 
 let closeIntro = () => {};
-const VOICE_STYLE = {
-  'iron-man':[1.12,1.1],'captain-america':[.9,.94],thor:[.76,.88],hulk:[.5,.78],
-  'black-widow':[.96,1.02],hawkeye:[.9,1.02],'spider-man':[1.18,1.12],
-  'black-panther':[.82,.92],shuri:[1.12,1.08],'doctor-strange':[.86,.9],wong:[.72,.84],
-  'captain-marvel':[1.02,1.04],'scarlet-witch':[.82,.86],vision:[.82,.88],
-  falcon:[1.02,1.02],'winter-soldier':[.7,.86],'ant-man':[1.1,1.08],wasp:[1.08,1.06],
-  'war-machine':[.78,.9],'nick-fury':[.68,.84],'star-lord':[1.04,1.1],gamora:[.8,.92],
-  rocket:[1.2,1.16],groot:[.64,.8],drax:[.9,.86],nebula:[.72,.86],
-  thanos:[.48,.76],loki:[1,.92],ultron:[.62,.9],deadpool:[1.2,1.18],
-  wolverine:[.68,.82],'doctor-doom':[.48,.76]
-};
 function playIntro(c, {welcome = false} = {}) {
   closeIntro();
   const el = $('#intro');
@@ -218,28 +285,15 @@ function playIntro(c, {welcome = false} = {}) {
   const title = welcome ? 'You have been collected' : c.name;
   el.innerHTML = `<div class="flash"></div><div class="streaks"></div><div class="in"><div class="ie">${cPic(c)}</div>
    <h1 aria-label="${esc(title)}">${[...title].map((ch, k) => `<span style="animation-delay:${0.9 + k * 0.05}s">${esc(ch)}</span>`).join('')}</h1>
-   <div class="iq" aria-live="polite"></div><div class="intro-controls"><button class="btn red" id="speak-line" type="button">🔊 Speak line</button><button class="btn" id="intro-continue" type="button">Continue</button></div></div><div class="skip">Choose Continue, click outside, or press Esc to skip</div>`;
+   <div class="iq" aria-live="polite"></div><div class="intro-controls"><button class="btn red" id="intro-continue" type="button">Continue</button></div></div><div class="skip">Choose Continue, click outside, or press Esc to skip</div>`;
   el.classList.add('on');
   const iq = el.querySelector('.iq'); let k = 0, t;
   const startAt = setTimeout(() => { t = setInterval(() => { iq.textContent = (quoted ? '“' : '') + q.slice(0, ++k) + (k >= q.length && quoted ? '”' : ''); if (k >= q.length) clearInterval(t); }, 38); }, 1700);
-  const close = () => { clearTimeout(startAt); clearInterval(t); clearTimeout(auto); window.speechSynthesis?.cancel(); el.classList.remove('on'); el.innerHTML = ''; document.removeEventListener('keydown', key); };
+  const close = () => { clearTimeout(startAt); clearInterval(t); clearTimeout(auto); el.classList.remove('on'); el.innerHTML = ''; document.removeEventListener('keydown', key); };
   const key = e => { if (e.key === 'Escape') close(); };
   const auto = setTimeout(close, Math.max(9000, 1700 + q.length * 38 + 1800));
   el.onclick = close;
   $('#intro-continue').onclick = e => { e.stopPropagation(); close(); };
-  $('#speak-line').onclick = e => {
-    e.stopPropagation();
-    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
-      toast('Voice playback is not supported in this browser');
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(q);
-    const [pitch, rate] = VOICE_STYLE[c.id] || [1, 1];
-    utterance.pitch = pitch;
-    utterance.rate = rate;
-    window.speechSynthesis.speak(utterance);
-  };
   closeIntro = close; document.addEventListener('keydown', key);
 }
 
@@ -344,17 +398,16 @@ function project(id) {
     ${p.q ? `<div class="seg" role="tablist"><button class="on" data-m="q" role="tab">Quick summary</button><button data-m="f" role="tab">Full story</button></div><div id="sum"></div>`
       : `<div class="empty">${out ? 'A checked story summary is not available yet, so we will not guess what happens.' : 'Plot details have not been officially released.'}</div>`}
     ${p.why ? `<h3 style="margin-top:24px">Why it matters</h3><p>${esc(p.why)}</p>` : ''}
-    <h3 style="margin-top:24px">Post-credits scene</h3>
-    ${p.pc ? `<div class="spoil" id="pcs"><p class="mute">Spoiler. Click to reveal.</p><button class="btn" id="pcb">Reveal post-credits scene</button></div>` : `<p class="mute">${out ? 'Not added yet, or the film has none.' : 'Not known before release.'}</p>`}
+    <h3 style="margin-top:24px">Post-credits clip</h3>
+    ${p.pc ? `<p class="mute">Look for a clip published by Marvel or Disney. Check the channel before watching; unofficial uploads may appear in search results.</p><a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(`${p.t} post-credits scene official Marvel Studios`)}" target="_blank" rel="noopener noreferrer">Search official YouTube clips ↗</a>` : `<p class="mute">${out ? 'No official post-credits clip is linked here.' : 'Not known before release.'}</p>`}
     </div>
    </div>
    <div><h2>Where to watch</h2><div class="player" style="--pg:${pg(p)}"><div>
      <button class="play" aria-label="Show official viewing options" id="playb"></button>
      <b>${out ? 'Watch through official services' : `Coming ${fmtD(p.d)}`}</b>
-     <p class="small mute" style="margin:8px auto 0">This site doesn't host or embed movies. ${out ? (p.uni.startsWith('MCU') ? 'Marvel Studios titles usually stream on Disney+, though what\'s available varies by country.' : 'Rights for this title vary by country.') : ''}</p>
+     <p class="small mute" style="margin:8px auto 0">This site doesn't host or embed movies. Find legitimate rental, purchase, or streaming options for your region.</p>
      <div class="acts" style="justify-content:center;margin-top:12px" id="opts" hidden>
-      <a class="btn red" href="https://www.justwatch.com/us/search?q=${enc}" rel="noopener">Check where it's streaming ↗</a>
-      ${p.uni.startsWith('MCU') ? `<a class="btn" href="https://www.disneyplus.com/" rel="noopener">Disney+ ↗</a>` : ''}
+     <a class="btn red" href="https://www.justwatch.com/${(/^[a-z]{2}-([a-z]{2})$/i.exec(navigator.language || '')?.[1] || 'us').toLowerCase()}/search?q=${enc}" target="_blank" rel="noopener noreferrer">Find legal ways to watch ↗</a>
      </div></div></div>
     <h3 style="margin-top:24px">Timeline placement</h3>
     ${p.chrono ? `<p>#${p.chrono} in MCU story order${p.disp ? ` <span class="pill g">Disputed</span><br><span class="small mute">${esc(p.disp)}</span>` : ''}</p>
@@ -396,7 +449,6 @@ function project(id) {
     $('#prediction').focus();
   });
   bindImgTools(() => project(id));
-  $('#pcb')?.addEventListener('click', () => { $('#pcs').outerHTML = `<p>${esc(p.pc)}</p>`; });
   $('#playb').onclick = () => { $('#opts').hidden = false; };
   $('#watch').onclick = () => { const on = store.toggle('watch', id); const b = $('#watch'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ On watchlist' : '+ Watchlist'; toast(on ? 'Added to watchlist' : 'Removed from watchlist'); };
 }
