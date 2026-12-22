@@ -236,7 +236,16 @@ footer p{max-width:90ch}
 .prediction-saved p{padding:14px;background:var(--bg2);border-left:3px solid var(--gold);border-radius:6px;white-space:pre-wrap}
 .comic-preview{width:min(100%,180px);aspect-ratio:3/4;margin:14px 0;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .comic-preview>*{width:100%;height:100%;display:block;object-fit:cover}
-@media(max-width:600px){#intro .skip{right:12px;bottom:12px}.comic-preview{width:140px}}
+@media(max-width:600px){
+ #intro{min-height:100vh;min-height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+ #intro .in{width:100%;max-height:100%;overflow-y:auto;padding:16px 18px 56px}
+ #intro .ie{width:min(26vh,200px);width:min(26svh,200px)}
+ #intro h1{font-size:clamp(36px,10vw,64px);line-height:1.05;margin-top:14px}
+ #intro .iq{font-size:clamp(17px,4.6vw,22px);line-height:1.4;min-height:0}
+ #intro .intro-controls{margin-top:14px}
+ #intro .skip{right:12px;bottom:max(12px,env(safe-area-inset-bottom))}
+ .comic-preview{width:140px}
+}
 
 /* editorial polish */
 body{
