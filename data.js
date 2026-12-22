@@ -353,7 +353,7 @@ window.CHARS = [
  versions:[{n:'Logan (X-Men films)',w:'Hugh Jackman',u:'Fox X-Men films (2000–2017)'},{n:'Logan variant',w:'Hugh Jackman',u:'Deadpool & Wolverine (2024)'}]},
 
 {id:'doctor-doom',name:'Doctor Doom',real:'Victor von Doom',alias:'Doom',actor:'Robert Downey Jr.',role:'Villain',teams:[],c:['#2f5a3a','#9aa5b1'],g:'DD',
- quote:null,
+ quote:{t:'Hell answers to me.',src:'Avengers: Doomsday trailer (wording paraphrased)'},
  intro:'The armored genius-sorcerer ruler of Latveria, among the most famous villains in Marvel comics.',
  origin:'In the comics a lab accident scars Victor and he blames Reed Richards of the Fantastic Four. The MCU origin will be shown in Avengers: Doomsday.',
  bio:'Marvel Studios announced in July 2024 that Robert Downey Jr. would play Doom in Avengers: Doomsday, released December 18, 2026. The story details will be added after a spoiler-safe review.',
@@ -525,7 +525,7 @@ window.PROJ = [
  cast:'Tom Holland, Zendaya, Jacob Batalon, Mark Ruffalo, Jon Bernthal, Sadie Sink',ch:'spider-man:m,hulk:s',villain:null,
  q:null,f:null,why:'Peter\'s first solo film after everyone forgot him in No Way Home.',pc:null},
 {id:'avengers-doomsday',t:'Avengers: Doomsday',d:'2026-12-18',type:'film',uni:'MCU',ph:6,dir:'Anthony and Joe Russo',run:null,chrono:null,disp:'Not placed yet in this database.',
- cast:'Robert Downey Jr., Chris Hemsworth, Tom Hiddleston, Anthony Mackie, Sebastian Stan, Letitia Wright, Paul Rudd, Florence Pugh, Pedro Pascal, Vanessa Kirby, Patrick Stewart, Ian McKellen, Channing Tatum (and others, per Marvel\'s cast announcement)',
+ cast:'Robert Downey Jr., Chris Hemsworth, Tom Hiddleston, Anthony Mackie, Sebastian Stan, Letitia Wright, Paul Rudd, Florence Pugh, Pedro Pascal, Vanessa Kirby, Joseph Quinn, Ebon Moss-Bachrach, Patrick Stewart, Ian McKellen, Channing Tatum (and others, per Marvel\'s cast announcement)',
  ch:'doctor-doom:m,thor:m,loki:m,falcon:m,winter-soldier:m,shuri:m,ant-man:m',villain:'Doctor Doom',
  q:null,f:null,why:'The first of two Avengers films ending the Multiverse Saga, before Avengers: Secret Wars.',pc:null},
 {id:'avengers-secret-wars',t:'Avengers: Secret Wars',d:'2027-12-17',type:'film',uni:'MCU',ph:6,dir:'Anthony and Joe Russo',run:null,chrono:null,

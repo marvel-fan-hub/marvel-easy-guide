@@ -164,6 +164,12 @@ function home() {
   };
   const restart = () => { clearInterval(heroTimer); heroTimer = setInterval(() => { if (document.activeElement?.id === 'hq' || $('#hq')?.value) return; i = (i + 1) % FEATURED.length; show(); }, 7000); };
   show(); restart();
+  let welcomed = false;
+  try { welcomed = sessionStorage.getItem('mud-doom-welcome') === '1'; } catch {}
+  if (!welcomed) {
+    try { sessionStorage.setItem('mud-doom-welcome', '1'); } catch {}
+    playIntro(byId['doctor-doom'], {welcome: true});
+  }
 }
 
 function characters() {
@@ -192,22 +198,36 @@ function characters() {
 }
 
 let closeIntro = () => {};
-function playIntro(c) {
+function playIntro(c, {welcome = false} = {}) {
   closeIntro();
   const el = $('#intro');
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   el.style.setProperty('--cc', c.c[0]);
-  const q = c.quote ? c.quote.t : c.intro;
+  const q = welcome ? 'Doom has collected you.' : (c.quote ? c.quote.t : c.intro);
+  const quoted = !welcome && !!c.quote;
+  const title = welcome ? 'You have been collected' : c.name;
   el.innerHTML = `<div class="flash"></div><div class="streaks"></div><div class="in"><div class="ie">${cPic(c)}</div>
-   <h1 aria-label="${esc(c.name)}">${[...c.name].map((ch, k) => `<span style="animation-delay:${0.9 + k * 0.05}s">${esc(ch)}</span>`).join('')}</h1>
-   <div class="iq" aria-live="polite"></div></div><div class="skip">Click or press Esc to skip</div>`;
+   <h1 aria-label="${esc(title)}">${[...title].map((ch, k) => `<span style="animation-delay:${0.9 + k * 0.05}s">${esc(ch)}</span>`).join('')}</h1>
+   <div class="iq" aria-live="polite"></div><div class="intro-controls"><button class="btn red" id="speak-line" type="button">🔊 Speak line</button><button class="btn" id="intro-continue" type="button">Continue</button></div></div><div class="skip">Choose Continue, click outside, or press Esc to skip</div>`;
   el.classList.add('on');
   const iq = el.querySelector('.iq'); let k = 0, t;
-  const startAt = setTimeout(() => { t = setInterval(() => { iq.textContent = (c.quote ? '“' : '') + q.slice(0, ++k) + (k >= q.length && c.quote ? '”' : ''); if (k >= q.length) clearInterval(t); }, 38); }, 1700);
-  const close = () => { clearTimeout(startAt); clearInterval(t); clearTimeout(auto); el.classList.remove('on'); el.innerHTML = ''; document.removeEventListener('keydown', key); };
+  const startAt = setTimeout(() => { t = setInterval(() => { iq.textContent = (quoted ? '“' : '') + q.slice(0, ++k) + (k >= q.length && quoted ? '”' : ''); if (k >= q.length) clearInterval(t); }, 38); }, 1700);
+  const close = () => { clearTimeout(startAt); clearInterval(t); clearTimeout(auto); window.speechSynthesis?.cancel(); el.classList.remove('on'); el.innerHTML = ''; document.removeEventListener('keydown', key); };
   const key = e => { if (e.key === 'Escape') close(); };
-  const auto = setTimeout(close, 1700 + q.length * 38 + 1800);
-  el.onclick = close; closeIntro = close; document.addEventListener('keydown', key);
+  const auto = setTimeout(close, Math.max(9000, 1700 + q.length * 38 + 1800));
+  el.onclick = close;
+  $('#intro-continue').onclick = e => { e.stopPropagation(); close(); };
+  $('#speak-line').onclick = e => {
+    e.stopPropagation();
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+      toast('Voice playback is not supported in this browser');
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(q);
+    utterance.rate = 0.9;
+    window.speechSynthesis.speak(utterance);
+  };
+  closeIntro = close; document.addEventListener('keydown', key);
 }
 
 function profile(id) {
@@ -238,11 +258,12 @@ function profile(id) {
   </div></section>
   <section class="band alt" id="s-web"><div class="wrap"><div class="shead"><h2>Connections</h2><span class="small mute">Characters who share the most projects with ${esc(c.name)}</span></div>
    ${con.length ? `<div class="web" id="web"></div>` : '<div class="empty">No connected characters yet.</div>'}
+   ${id === 'doctor-doom' ? `<div class="box" style="margin-top:22px"><h3>Avengers: Doomsday connections</h3><p>Doctor Doom is linked to the characters with profiles from the film below. The announced cast also includes Fantastic Four performers Pedro Pascal, Vanessa Kirby, Joseph Quinn and Ebon Moss-Bachrach.</p><a class="btn" href="#p-avengers-doomsday">Open the Doomsday cast and film page</a></div>` : ''}
    ${con.length ? `<h3 style="margin-top:28px">Connected characters</h3><div class="grid">${con.slice(0, 12).map(x => cCard(x.c).replace('</b>', `</b><span class="small" style="color:var(--gold)">${x.k} shared ${x.k === 1 ? 'project' : 'projects'}</span><br>`)).join('')}</div>` : ''}
   </div></section>
   <section class="band" id="s-com"><div class="wrap"><h2>Comics vs. screen</h2><div class="cols">
-   <div class="box"><span class="pill g">Comics continuity</span><h3 style="margin-top:10px">First appearance</h3><p>${esc(c.comic.first)}${c.comic.year ? `, ${c.comic.year}` : ''}</p><h3>Key differences</h3><p>${esc(c.comic.diff)}</p></div>
-   <div class="box"><span class="pill r">Screen continuity</span><h3 style="margin-top:10px">On screen</h3><p>${esc(c.origin)}</p><p class="small mute">Comic storylines, alternate suits and power comparisons are planned for Stage 2.</p></div>
+   <div class="box"><span class="pill g">Comics continuity</span><div class="comic-preview">${charArt(c, false)}</div><h3 style="margin-top:10px">First appearance</h3><p>${esc(c.comic.first)}${c.comic.year ? `, ${c.comic.year}` : ''}</p><h3>Key differences</h3><p>${esc(c.comic.diff)}</p><p class="small mute">Original power-themed illustration; not official comic art.</p><div class="acts"><a class="btn" href="https://www.marvel.com/comics" target="_blank" rel="noopener noreferrer">Browse Marvel Comics ↗</a><a class="btn" href="https://www.marvel.com/unlimited" target="_blank" rel="noopener noreferrer">Marvel Unlimited ↗</a></div></div>
+   <div class="box"><span class="pill r">Screen continuity</span><div class="comic-preview">${cPic(c)}</div><h3 style="margin-top:10px">On screen</h3><p>${esc(c.origin)}</p><p class="small mute">Original generated artwork, not an official still.</p></div>
   </div></div></section>
   <section class="band alt" id="s-ver"><div class="wrap"><h2>Versions across the multiverse</h2><div class="grid wide">
    ${c.versions.map(v => `<div class="box"><span class="pill">${esc(v.u)}</span><h3 style="margin-top:10px">${esc(v.n)}</h3><p class="mute">Played by ${esc(v.w)}</p></div>`).join('')}
@@ -287,6 +308,8 @@ function project(id) {
   const mcu = P.filter(x => x.chrono).sort((a, b) => a.chrono - b.chrono), ci = mcu.indexOf(p);
   const out = released(p), w = store.has('watch', id);
   const enc = encodeURIComponent(p.t + ' ' + year(p));
+  let prediction = '';
+  try { prediction = localStorage.getItem('mud-prediction-' + id) || ''; } catch {}
   app.innerHTML = `
   <section class="mhero" style="--pg:${pg(p)}"><div class="wrap">
    <div>${pCard(p, esc(p.uni))}${imgTools('p-' + id)}</div>
@@ -296,11 +319,20 @@ function project(id) {
    </div></div></section>
   <section class="band"><div class="wrap cols" style="align-items:start">
    <div><h2>Story</h2>
+    <form class="box prediction-box" id="prediction-form" ${prediction ? 'hidden' : ''}>
+     <label for="prediction"><b>Before the spoilers: what do you think will happen?</b></label>
+     <p class="small mute">Write your prediction first. It is saved only in this browser.</p>
+     <textarea id="prediction" maxlength="1000" required placeholder="Your prediction..." rows="3"></textarea>
+     <button class="btn red" type="submit">Save prediction and reveal story</button>
+    </form>
+    <div class="prediction-saved" id="prediction-saved" ${prediction ? '' : 'hidden'}><p><b>Your prediction:</b> <span id="prediction-text">${esc(prediction)}</span></p><button class="btn small-btn" id="edit-prediction" type="button">Edit prediction</button></div>
+    <div id="story-reveal" ${prediction ? '' : 'hidden'}>
     ${p.q ? `<div class="seg" role="tablist"><button class="on" data-m="q" role="tab">Quick summary</button><button data-m="f" role="tab">Full story</button></div><div id="sum"></div>`
-      : `<div class="empty">${out ? 'A spoiler-safe summary hasn\'t been written yet. This database only adds a plot summary once it has been checked, so there is none here for now.' : 'Plot details have not been officially released.'}</div>`}
+      : `<div class="empty">${out ? 'A checked story summary is not available yet, so we will not guess what happens.' : 'Plot details have not been officially released.'}</div>`}
     ${p.why ? `<h3 style="margin-top:24px">Why it matters</h3><p>${esc(p.why)}</p>` : ''}
     <h3 style="margin-top:24px">Post-credits scene</h3>
     ${p.pc ? `<div class="spoil" id="pcs"><p class="mute">Spoiler. Click to reveal.</p><button class="btn" id="pcb">Reveal post-credits scene</button></div>` : `<p class="mute">${out ? 'Not added yet, or the film has none.' : 'Not known before release.'}</p>`}
+    </div>
    </div>
    <div><h2>Where to watch</h2><div class="player" style="--pg:${pg(p)}"><div>
      <button class="play" aria-label="Show official viewing options" id="playb"></button>
@@ -318,6 +350,7 @@ function project(id) {
   <section class="band alt"><div class="wrap"><div class="shead"><h2>Characters in this ${p.type === 'film' ? 'film' : 'title'}</h2><span class="small mute">${chars.length ? 'Click any character for their full profile' : ''}</span></div>
    ${chars.length ? `<div class="cast">${chars.map(l => cCard(l.c).replace(`<span>${esc(l.c.real)}</span>`, `<span>${ROLE[l.r]}${l.actor ? ' · ' + esc(l.actor) : ''}${l.note ? '<br>' + esc(l.note) : ''}</span>`)).join('')}</div>` : `<div class="empty">${released(p) ? 'None of this title\'s characters have profiles yet.' : 'Characters have not been officially confirmed.'}</div>`}
    <h3 style="margin-top:28px">Cast</h3><p>${esc(p.cast)}</p>
+   ${id === 'avengers-doomsday' ? `<div class="box" style="margin-top:20px"><h3>Fantastic Four connection</h3><p>These Fantastic Four cast members are also listed in the announced Doomsday cast: Pedro Pascal, Vanessa Kirby, Joseph Quinn and Ebon Moss-Bachrach. Individual Fantastic Four profiles are not in this database yet.</p><a class="btn" href="https://www.marvel.com/movies/the-fantastic-four-first-steps" target="_blank" rel="noopener noreferrer">Official Fantastic Four movie page ↗</a></div>` : ''}
   </div></section>
   ${rel.length ? `<section class="band"><div class="wrap"><div class="shead"><h2>Connected projects</h2><span class="small mute">Share the most characters with this one</span></div><div class="rail">${rel.map(r => pCard(r)).join('')}</div></div></section>` : ''}`;
   if (p.q) {
@@ -330,6 +363,24 @@ function project(id) {
     };
     document.querySelectorAll('.seg button').forEach(b => b.onclick = () => show(b.dataset.m)); show('q');
   }
+  const predictionForm = $('#prediction-form');
+  predictionForm?.addEventListener('submit', e => {
+    e.preventDefault();
+    const text = $('#prediction').value.trim();
+    if (!text) { $('#prediction').focus(); return; }
+    try { localStorage.setItem('mud-prediction-' + id, text); } catch { toast('Could not save prediction; revealing the story for this visit'); }
+    $('#prediction-text').textContent = text;
+    predictionForm.hidden = true;
+    $('#prediction-saved').hidden = false;
+    $('#story-reveal').hidden = false;
+  });
+  $('#edit-prediction')?.addEventListener('click', () => {
+    $('#prediction').value = $('#prediction-text').textContent;
+    $('#prediction-form').hidden = false;
+    $('#prediction-saved').hidden = true;
+    $('#story-reveal').hidden = true;
+    $('#prediction').focus();
+  });
   bindImgTools(() => project(id));
   $('#pcb')?.addEventListener('click', () => { $('#pcs').outerHTML = `<p>${esc(p.pc)}</p>`; });
   $('#playb').onclick = () => { $('#opts').hidden = false; };
