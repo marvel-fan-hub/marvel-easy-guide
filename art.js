@@ -131,14 +131,37 @@ const MOTIF = {
 
 const defs = (u, a) => `<defs><filter id="${u}g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
  <radialGradient id="${u}bg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="${a}"/><stop offset=".55" stop-color="${a}" stop-opacity=".35"/><stop offset="1" stop-color="#050608"/></radialGradient>
- <linearGradient id="${u}fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></linearGradient></defs>`;
+ <linearGradient id="${u}fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></linearGradient>
+ <pattern id="${u}dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.5" fill="#fff"/></pattern>
+ <clipPath id="${u}clip"><rect width="${W}" height="${H * 1.125}" rx="10"/></clipPath></defs>`;
 const scene = (key, c, u) => (MOTIF[c.id] || ['energy']).map((m, i) => `<g opacity="${i ? .55 : 1}">${M[m](rng(key + m), c.c[0], c.c[1], u)}</g>`).join('');
+const comicBackdrop = (key, accent, h = H) => {
+  const r = rng(key + '-comic');
+  const cx = 55 + r() * 190, cy = 55 + r() * (h - 110);
+  const reach = Math.hypot(W, h);
+  const rays = range(28, i => {
+    const angle = i * Math.PI * 2 / 28, half = Math.PI / 42;
+    const x1 = cx + Math.cos(angle - half) * reach, y1 = cy + Math.sin(angle - half) * reach;
+    const x2 = cx + Math.cos(angle + half) * reach, y2 = cy + Math.sin(angle + half) * reach;
+    return `<path d="M${cx} ${cy}L${x1} ${y1}L${x2} ${y2}z" fill="${i % 2 ? accent : '#fff'}" opacity="${i % 2 ? '.12' : '.055'}"/>`;
+  });
+  const streaks = range(16, () => {
+    const x = r() * W, y = r() * h;
+    return `<path d="M${x} ${y}L${cx + (x - cx) * .32} ${cy + (y - cy) * .32}" stroke="#fff" stroke-width="${1 + r() * 3}" stroke-opacity="${.12 + r() * .28}"/>`;
+  });
+  return `<g>${rays}${streaks}</g>`;
+};
+const comicFinish = (u, h = H) => `<rect width="${W}" height="${h}" fill="url(#${u}dots)" opacity=".2"/>
+ <path d="M0 0h76L0 118zM${W} ${h}h-76l76 -118z" fill="#050608" opacity=".38"/>
+ <rect x="7" y="7" width="${W - 14}" height="${h - 14}" rx="8" fill="none" stroke="#050608" stroke-width="8"/>
+ <rect x="11" y="11" width="${W - 22}" height="${h - 22}" rx="6" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="1.5"/>`;
 
 // Character artwork
 window.charArt = (c, label = true) => {
   const u = 'a-' + c.id + '-';
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${label ? 'Original artwork for ' + c.name.replace(/"/g, '') : ''}">${defs(u, c.c[0])}
-   <rect width="${W}" height="${H}" fill="#050608"/><rect width="${W}" height="${H}" fill="url(#${u}bg)"/>${scene(c.id, c, u)}<rect width="${W}" height="${H}" fill="url(#${u}fade)"/></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${label ? 'Original comic-inspired artwork for ' + c.name.replace(/"/g, '') : ''}">${defs(u, c.c[0])}
+   <g clip-path="url(#${u}clip)"><rect width="${W}" height="${H}" fill="#050608"/><rect width="${W}" height="${H}" fill="url(#${u}bg)"/>
+   ${comicBackdrop(c.id, c.c[1])}${scene(c.id, c, u)}<rect width="${W}" height="${H}" fill="url(#${u}fade)"/>${comicFinish(u)}</g></svg>`;
 };
 
 // Poster artwork: lead character's scene with up to two co-stars blended in
@@ -146,13 +169,18 @@ window.posterArt = (p, chars) => {
   const u = 'p-' + p.id + '-';
   if (!chars.length) {
     const r = rng(p.id);
-    return `<svg viewBox="0 0 ${W} ${H * 1.125}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${defs(u, '#3a3f47')}<rect width="100%" height="100%" fill="#07080a"/><g>${M.cosmic(r, '#3a3f47', '#8a939c', u)}</g></svg>`;
+    const height = H * 1.125;
+    return `<svg viewBox="0 0 ${W} ${height}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${defs(u, '#3a3f47')}
+     <g clip-path="url(#${u}clip)"><rect width="100%" height="100%" fill="#07080a"/>${comicBackdrop(p.id, '#8a939c', height)}<g>${M.cosmic(r, '#3a3f47', '#8a939c', u)}</g>${comicFinish(u, height)}</g></svg>`;
   }
   const [lead, ...rest] = chars;
-  return `<svg viewBox="0 0 ${W} ${H * 1.125}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${defs(u, lead.c[0])}
-   <rect width="100%" height="100%" fill="#050608"/><rect width="100%" height="100%" fill="url(#${u}bg)"/>
+  const height = H * 1.125;
+  return `<svg viewBox="0 0 ${W} ${height}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${defs(u, lead.c[0])}
+   <g clip-path="url(#${u}clip)"><rect width="100%" height="100%" fill="#050608"/><rect width="100%" height="100%" fill="url(#${u}bg)"/>
+   ${comicBackdrop(p.id, lead.c[1], height)}
    <g transform="translate(0 25)">${scene(p.id + lead.id, lead, u)}</g>
    ${rest.slice(0, 2).map((c, i) => `<g style="mix-blend-mode:screen" opacity=".55" transform="translate(${i ? 110 : -110} ${60}) scale(.9)">${M[(MOTIF[c.id] || ['energy'])[0]](rng(p.id + c.id), c.c[0], c.c[1], u)}</g>`).join('')}
-   <g transform="translate(0 ${H * 1.125 - 120})">${range(14, i => `<path d="M${i * 24 - 10} 120l12 -${30 + rng(p.id + i)() * 60}l12 ${30 + rng(p.id + 'x' + i)() * 60}" fill="#000" opacity=".55"/>`)}</g></svg>`;
+   <g transform="translate(0 ${height - 120})">${range(14, i => `<path d="M${i * 24 - 10} 120l12 -${30 + rng(p.id + i)() * 60}l12 ${30 + rng(p.id + 'x' + i)() * 60}" fill="#000" opacity=".55"/>`)}</g>
+   ${comicFinish(u, height)}</g></svg>`;
 };
 }
