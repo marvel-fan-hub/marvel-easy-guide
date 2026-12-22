@@ -10,6 +10,8 @@ window.IMAGES = {
   'c-thanos': 'images/thanos-comic-2026.jpg',
   'c-deadpool': 'images/deadpool.jpg',
   'c-doctor-doom': 'images/doctor-doom.jpg',
+  'c-scarlet-witch': 'images/scarlet-witch-comic.jpg',
+  'c-doctor-strange': 'images/doctor-strange-comic.jpg',
   'c-black-widow': 'images/black-widow-comic.jpg',
   'c-hulk': 'images/hulk-comic.jpg',
   'c-vision': 'images/vision-comic.jpg',
