@@ -2,7 +2,7 @@
 
 An unofficial, fan-made guide to Marvel movies, shows and characters. It is not affiliated with or endorsed by Marvel or Disney.
 
-All artwork on the site is original and generated in code: abstract, power-themed scenes with no costumes or logos. Plot summaries are written fresh for this site, and quotes are short lines credited to their source.
+The site includes original, generated power-themed artwork and user-provided images displayed with the contributor's stated permission. No movies or audio are hosted here. Plot summaries are written fresh for this site, and quotes are short lines credited to their source.
 
 ## Files
 

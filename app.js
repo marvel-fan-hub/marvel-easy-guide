@@ -247,6 +247,7 @@ function profile(id) {
   const c = byId[id]; if (!c) return notFound();
   pushRecent(id);
   const apps = appsOf(id), con = connected(id), fav = store.has('fav', id);
+  const screenProject = apps.find(a => imgSrc('p-' + a.pid))?.p;
   const list = (t, a) => `<div class="box"><h3>${t}</h3>${a && a.length ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="mute">Not added yet.</p>'}</div>`;
   app.innerHTML = `
   <section class="phero" style="--cc:${c.c[0]}"><div class="wrap">
@@ -275,8 +276,8 @@ function profile(id) {
    ${con.length ? `<h3 style="margin-top:28px">Connected characters</h3><div class="grid">${con.slice(0, 12).map(x => cCard(x.c).replace('</b>', `</b><span class="small" style="color:var(--gold)">${x.k} shared ${x.k === 1 ? 'project' : 'projects'}</span><br>`)).join('')}</div>` : ''}
   </div></section>
   <section class="band" id="s-com"><div class="wrap"><h2>Comics vs. screen</h2><div class="cols">
-   <div class="box"><span class="pill g">Comics continuity</span><div class="comic-preview">${charArt(c, false)}</div><h3 style="margin-top:10px">First appearance</h3><p>${esc(c.comic.first)}${c.comic.year ? `, ${c.comic.year}` : ''}</p><h3>Key differences</h3><p>${esc(c.comic.diff)}</p><p class="small mute">Original power-themed illustration; not official comic art.</p><div class="acts"><a class="btn" href="https://www.marvel.com/comics" target="_blank" rel="noopener noreferrer">Browse Marvel Comics ↗</a><a class="btn" href="https://www.marvel.com/unlimited" target="_blank" rel="noopener noreferrer">Marvel Unlimited ↗</a></div></div>
-   <div class="box"><span class="pill r">Screen continuity</span><div class="comic-preview">${cPic(c)}</div><h3 style="margin-top:10px">On screen</h3><p>${esc(c.origin)}</p><p class="small mute">Original generated artwork, not an official still.</p></div>
+   <div class="box"><span class="pill g">Comics continuity</span><div class="comic-preview">${cPic(c)}</div><h3 style="margin-top:10px">First appearance</h3><p>${esc(c.comic.first)}${c.comic.year ? `, ${c.comic.year}` : ''}</p><h3>Key differences</h3><p>${esc(c.comic.diff)}</p><p class="small mute">${imgSrc('c-' + id) ? 'User-provided character artwork.' : 'Original power-themed illustration.'}</p><div class="acts"><a class="btn" href="https://www.marvel.com/comics" target="_blank" rel="noopener noreferrer">Browse Marvel Comics ↗</a><a class="btn" href="https://www.marvel.com/unlimited" target="_blank" rel="noopener noreferrer">Marvel Unlimited ↗</a></div></div>
+   <div class="box"><span class="pill r">Screen continuity</span><div class="comic-preview">${screenProject ? pPic(screenProject) : cPic(c)}</div><h3 style="margin-top:10px">On screen</h3><p>${esc(c.origin)}</p><p class="small mute">${screenProject ? `Poster: ${esc(screenProject.t)}.` : 'Character artwork shown for reference.'}</p></div>
   </div></div></section>
   <section class="band alt" id="s-ver"><div class="wrap"><h2>Versions across the multiverse</h2><div class="grid wide">
    ${c.versions.map(v => `<div class="box"><span class="pill">${esc(v.u)}</span><h3 style="margin-top:10px">${esc(v.n)}</h3><p class="mute">Played by ${esc(v.w)}</p></div>`).join('')}
