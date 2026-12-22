@@ -65,6 +65,7 @@ window.IMAGES = {
   'p-logan': 'images/logan-movie.jpg',
   'p-captain-marvel': 'images/captain-marvel-movie.jpg',
   'p-deadpool-2016': 'images/deadpool-movie-2016.png',
+  'p-black-widow': 'images/black-widow-movie.jpg',
   'p-black-panther': 'images/black-panther-movie.jpg',
   'p-doctor-strange': 'images/doctor-strange-movie.jpg',
   'p-doctor-strange-multiverse-of-madness': 'images/doctor-strange-multiverse-movie.jpg',
