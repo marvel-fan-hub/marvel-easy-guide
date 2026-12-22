@@ -45,74 +45,20 @@ const store = {
 function pushRecent(id) { const a = store.get('recent').filter(x => x !== id); a.unshift(id); store.set('recent', a.slice(0, 12)); }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 1800); }
 
-let ambientContext = null, ambientTimer = null, ambientActive = false, ambientChord = 0;
-const AMBIENT_CHORDS = [
-  [110, 164.81, 220],
-  [98, 146.83, 196],
-  [130.81, 164.81, 196],
-  [87.31, 130.81, 174.61]
-];
-function ambientButton(active) {
-  const button = $('#music-toggle');
-  if (!button) return;
-  button.setAttribute('aria-pressed', String(active));
-  button.textContent = active ? '♫ Music on' : '♫ Music off';
+const musicToggle = $('#music-toggle');
+const musicPanel = $('#music-panel');
+function setMusicPanel(open) {
+  musicPanel.hidden = !open;
+  musicToggle.setAttribute('aria-expanded', String(open));
+  musicToggle.textContent = open ? '♫ Close player' : '♫ Spotify';
+  if (open) $('#music-close').focus();
+  else musicToggle.focus();
 }
-function playAmbientChord() {
-  if (!ambientContext || ambientContext.state === 'closed') return;
-  const now = ambientContext.currentTime;
-  const frequencies = AMBIENT_CHORDS[ambientChord++ % AMBIENT_CHORDS.length];
-  frequencies.forEach((frequency, index) => {
-    const oscillator = ambientContext.createOscillator();
-    const gain = ambientContext.createGain();
-    oscillator.type = index === 1 ? 'triangle' : 'sine';
-    oscillator.frequency.value = frequency;
-    oscillator.detune.value = index === 2 ? -4 : 0;
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.012, now + 2);
-    gain.gain.setValueAtTime(0.012, now + 5.5);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 8);
-    oscillator.connect(gain);
-    gain.connect(ambientContext.destination);
-    oscillator.start(now);
-    oscillator.stop(now + 8.1);
-  });
-}
-async function toggleAmbientMusic() {
-  if (ambientActive) {
-    ambientActive = false;
-    clearInterval(ambientTimer);
-    ambientTimer = null;
-    const context = ambientContext;
-    ambientContext = null;
-    ambientButton(false);
-    if (context && context.state !== 'closed') {
-      try { await context.close(); }
-      catch { toast('Could not stop ambient music cleanly'); }
-    }
-    return;
-  }
-  const AudioContext = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContext) {
-    toast('Ambient music is not supported in this browser');
-    return;
-  }
-  try {
-    ambientContext = new AudioContext();
-    await ambientContext.resume();
-    ambientChord = 0;
-    ambientActive = true;
-    ambientButton(true);
-    playAmbientChord();
-    ambientTimer = setInterval(playAmbientChord, 8000);
-  } catch {
-    ambientContext = null;
-    ambientActive = false;
-    ambientButton(false);
-    toast('Could not start ambient music in this browser');
-  }
-}
-$('#music-toggle').onclick = toggleAmbientMusic;
+musicToggle.onclick = () => setMusicPanel(musicPanel.hidden);
+$('#music-close').onclick = () => setMusicPanel(false);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !musicPanel.hidden) setMusicPanel(false);
+});
 
 // ---------- visuals ----------
 let gid = 0;

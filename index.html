@@ -265,8 +265,14 @@ nav.main a.on::after{
  border-radius:2px;
 }
 .qbtn{background:#17191e}
-.music-toggle[aria-pressed="true"]{color:var(--gold);border-color:#6b5420}
+.music-toggle[aria-expanded="true"]{color:var(--gold);border-color:#6b5420}
 .music-toggle{white-space:nowrap}
+.spotify-panel{position:fixed;top:76px;right:20px;z-index:90;width:min(390px,calc(100vw - 32px));padding:16px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.7)}
+.spotify-panel[hidden]{display:none}
+.spotify-panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.spotify-panel-head h2{font-size:22px;margin:0}
+.spotify-panel iframe{display:block;width:100%;height:352px;border:0;border-radius:12px}
+.spotify-panel .small{margin:10px 0 0}
 .hero{
  min-height:min(72vh,680px);
  isolation:isolate;
@@ -318,6 +324,7 @@ footer{border-top:1px solid var(--line);background:#090a0c}
  nav.main{order:3;flex:0 0 calc(100% + 40px);margin:0 -20px;padding:0 12px 8px}
  nav.main a{padding:8px 10px}
  .qbtn{margin-left:auto}
+ .spotify-panel{top:124px;right:12px;width:min(390px,calc(100vw - 24px));max-height:calc(100dvh - 140px);overflow-y:auto}
  .hero{min-height:620px}
  .hero::after{background:linear-gradient(180deg,rgba(7,8,10,.22) 0%,rgba(7,8,10,.9) 58%,#07080a 100%)}
  .hero .emb{width:72vw;right:-28%;top:31%;opacity:.48}
@@ -356,15 +363,21 @@ footer{border-top:1px solid var(--line);background:#090a0c}
    <a href="#compare" data-n="compare">Compare</a>
    <a href="#my-list" data-n="my-list">My list</a>
   </nav>
-  <button class="qbtn music-toggle" id="music-toggle" type="button" aria-label="Toggle original ambient music" aria-pressed="false" title="Play original ambient synth music">♫ Music off</button>
+  <button class="qbtn music-toggle" id="music-toggle" type="button" aria-label="Open Spotify playlist player" aria-expanded="false" aria-controls="music-panel" title="Open the Spotify playlist">♫ Spotify</button>
   <button class="qbtn" id="qbtn" aria-label="Search">Search <span class="small">/</span></button>
  </div>
 </header>
+<aside class="spotify-panel" id="music-panel" aria-label="Spotify playlist player" hidden>
+ <div class="spotify-panel-head"><h2>Marvel soundtrack playlist</h2><button class="btn small-btn" id="music-close" type="button">Close</button></div>
+ <iframe title="Spotify playlist player" src="https://open.spotify.com/embed/playlist/0Q2VPoNNJMuoUYYFsXQ9AQ?utm_source=generator&amp;theme=0" width="100%" height="352" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+ <p class="small mute">Press play in Spotify. Playback and account access are managed by Spotify.</p>
+ <a class="small" href="https://open.spotify.com/playlist/0Q2VPoNNJMuoUYYFsXQ9AQ" target="_blank" rel="noopener noreferrer">Open playlist in Spotify ↗</a>
+</aside>
 <main id="app"></main>
 <div id="intro" role="dialog" aria-label="Character introduction"></div>
 <footer>
  <div class="wrap">
-  <p><b>Marvel Universe Database</b> is an unofficial fan project. Marvel characters, names and titles are trademarks of their owners. This site includes user-provided images displayed with the contributor's stated permission, alongside original generated artwork and an optional original ambient synthesizer. No movies or copyrighted audio recordings are hosted here.</p>
+  <p><b>Marvel Universe Database</b> is an unofficial fan project. Marvel characters, names and titles are trademarks of their owners. This site includes user-provided images displayed with the contributor's stated permission, alongside original generated artwork. Music is played through an embedded Spotify playlist; no music files or movies are hosted here.</p>
   <p>Stage 1 covers <span id="count"></span>. Release dates are as announced by Marvel Studios and were last checked on December 21, 2026. Where a fact isn't verified yet, the page says so instead of guessing.</p>
  </div>
 </footer>
